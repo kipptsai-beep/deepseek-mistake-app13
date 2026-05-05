@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>智慧學生試卷 | 錯題本+練習</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body, html {
+    height: 100%;
+    background: #f4f6fa;
+    font-family: -apple-system, 'Noto Sans TC', system-ui, Helvetica, sans-serif;
+    overflow: hidden;
+    position: fixed;
+    width: 100%;
+  }
+
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    max-width: 480px;
+    margin: 0 auto;
+    background: #f4f6fa;
+    position: relative;
+    box-shadow: 0 0 20px rgba(0,0,0,0.05);
+  }
+
+  /* 狀態列 */
+  .status-bar {
+    background: #fff;
+    padding: 12px 16px 6px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 15px;
+    font-weight: 590;
+    color: #1c1c1e;
+  }
+
+  /* 頁面容器 */
+  .page {
+    display: none;
+    flex-direction: column;
+    flex: 1;
+    overflow: hidden;
+  }
+  .page.active {
+    display: flex;
+  }
+
+  /* 頭部 */
+  .header {
+    background: #fff;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 0.5px solid #eeeef2;
+  }
+  .back-btn {
+    font-size: 28px;
+    cursor: pointer;
+    padding: 0 4px;
+    line-height: 1;
+  }
+  .header h2 {
+    font-size: 18px;
+    font-weight: 600;
+    flex: 1;
+  }
+
+  /* 滾動區 */
+  .scroll-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* 首頁大色塊 */
+  .hero {
+    background: linear-gradient(135deg, #4a90e2, #2c6fcd);
+    padding: 28px 20px 32px;
+    text-align: center;
+  }
+  .hero h1 {
+    font-size: 28px;
+    font-weight: 700;
+    color: white;
+  }
+  .hero p {
+    font-size: 13px;
+    color: rgba(255,255,255,0.85);
+    margin-top: 6px;
+  }
+  .grade-picker-btn {
+    display: inline-block;
+    background: rgba(255,255,255,0.2);
+    border: 1px solid rgba(255,255,255,0.5);
+    color: white;
+    padding: 6px 18px;
+    border-radius: 40px;
+    margin-top: 12px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .grade-picker-btn:active { transform: scale(0.96); background: rgba(255,255,255,0.3);}
+
+  /* 卡片 */
+  .card {
+    background: white;
+    border-radius: 20px;
+    padding: 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #6c6c70;
+    margin-bottom: 12px;
+  }
+
+  /* 統計 */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 10px;
+  }
+  .stat-item {
+    background: white;
+    border-radius: 20px;
+    padding: 12px;
+    text-align: center;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+  }
+  .stat-number {
+    font-size: 26px;
+    font-weight: 800;
+    color: #4a90e2;
+  }
+  .stat-label {
+    font-size: 11px;
+    color: #8e8e93;
+    margin-top: 4px;
+  }
+
+  /* 快速功能 */
+  .func-grid {
+    display: grid;
+    grid-template-columns: repeat(2,1fr);
+    gap: 12px;
+  }
+  .func-btn {
+    background: white;
+    border-radius: 20px;
+    padding: 16px 8px;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+  }
+  .func-btn:active { transform: scale(0.96); background: #f9f9fb; }
+  .func-emoji { font-size: 32px; display: block; }
+  .func-label { font-size: 13px; font-weight: 500; margin-top: 6px; }
+  .func-hint { font-size: 10px; color: #8e8e93; }
+
+  /* 科目網格 */
+  .subject-grid {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 12px;
+  }
+  .subject-card {
+    background: white;
+    border-radius: 18px;
+    padding: 12px 6px;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  }
+  .subject-emoji { font-size: 28px; }
+  .subject-name { font-size: 12px; font-weight: 500; margin-top: 4px; }
+  .subject-count { font-size: 10px; color: #8e8e93; }
+
+  /* 底部導航 */
+  .bottom-nav {
+    background: #fff;
+    border-top: 0.5px solid #e9e9ef;
+    display: flex;
+    padding: 6px 12px max(8px, env(safe-area-inset-bottom, 8px));
+    gap: 6px;
+  }
+  .nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+    padding: 6px 0;
+    border-radius: 30px;
+  }
+  .nav-icon { font-size: 22px; opacity: 0.7; }
+  .nav-text { font-size: 10px; color: #8e8e93; font-weight: 500; }
+  .nav-item.active .nav-text { color: #4a90e2; font-weight: 600; }
+  .nav-item.active .nav-icon { opacity: 1; color: #4a90e2; }
+
+  /* 錯題卡片 */
+  .mistake-card {
+    background: white;
+    border-radius: 20px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+  }
+  .mistake-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .subject-tag {
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 30px;
+    background: #eef2ff;
+    color: #1e40af;
+  }
+  .delete-btn {
+    font-size: 20px;
+    cursor: pointer;
+    opacity: 0.6;
+  }
+  .mistake-question {
+    font-weight: 600;
+    font-size: 14px;
+    margin: 8px 0 6px;
+  }
+  .mistake-answer {
+    background: #f0faf0;
+    padding: 8px 10px;
+    border-radius: 16px;
+    font-size: 12px;
+    color: #2c6e2c;
+    margin: 6px 0;
+  }
+  .mistake-meta {
+    font-size: 11px;
+    color: #aaa;
+    margin-top: 6px;
+  }
+
+  /* 按鈕 */
+  .btn-primary {
+    background: #4a90e2;
+    border: none;
+    color: white;
+    padding: 12px;
+    border-radius: 40px;
+    font-weight: 600;
+    width: 100%;
+    cursor: pointer;
+  }
+  .btn-outline {
+    background: white;
+    border: 1.5px solid #4a90e2;
+    color: #4a90e2;
+    padding: 12px;
+    border-radius: 40px;
+    font-weight: 500;
+    width: 100%;
+    cursor: pointer;
+  }
+
+  /* 相機區域 */
+  .camera-preview {
+    background: #000;
+    border-radius: 28px;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #videoPreview {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .camera-actions {
+    display: flex;
+    gap: 10px;
+    margin: 12px 0;
+  }
+  .cam-btn {
+    flex: 1;
+    background: #1c1c1e;
+    border: none;
+    color: white;
+    padding: 12px;
+    border-radius: 40px;
+    font-weight: 600;
+  }
+
+  /* 手動輸入區 */
+  .manual-box {
+    background: white;
+    border-radius: 24px;
+    padding: 16px;
+    margin-top: 12px;
+  }
+  .manual-box textarea, .manual-box input, .manual-box select {
+    width: 100%;
+    border: 1px solid #e5e5ea;
+    border-radius: 16px;
+    padding: 12px;
+    margin: 6px 0;
+    font-size: 14px;
+  }
+
+  /* 浮層 */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    z-index: 1000;
+    display: none;
+    align-items: flex-end;
+  }
+  .overlay.active {
+    display: flex;
+  }
+  .bottom-sheet {
+    background: white;
+    border-radius: 28px 28px 0 0;
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 20px 18px max(20px, env(safe-area-inset-bottom, 20px));
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+  .sheet-title {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 16px;
+  }
+  .chip-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 12px 0;
+  }
+  .chip {
+    padding: 8px 16px;
+    border-radius: 40px;
+    background: #f2f2f5;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .chip.selected {
+    background: #4a90e2;
+    color: white;
+  }
+  .empty-placeholder {
+    text-align: center;
+    padding: 40px 20px;
+    color: #aaa;
+  }
+
+  /* 練習題 */
+  .quiz-card {
+    background: white;
+    border-radius: 28px;
+    padding: 20px;
+  }
+  .quiz-question {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 12px 0;
+  }
+  .quiz-option {
+    background: #f8f9fc;
+    border: 1px solid #e9ecef;
+    border-radius: 60px;
+    padding: 12px 16px;
+    margin: 8px 0;
+    cursor: pointer;
+    display: flex;
+    gap: 12px;
+  }
+  .quiz-option.correct { background: #dff0e6; border-color: #2e7d32; }
+  .quiz-option.wrong { background: #ffe6e5; border-color: #c62828; }
+  .explanation {
+    background: #fef9e6;
+    padding: 12px;
+    border-radius: 20px;
+    margin-top: 16px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- 狀態列 -->
+  <div class="status-bar"><span id="liveClock">--:--</span><span>📶 🔋</span></div>
+
+  <!-- 首頁 -->
+  <div id="homePage" class="page active">
+    <div class="hero">
+      <h1>學生試卷</h1>
+      <p>錯題分析・智能練習</p>
+      <div class="grade-picker-btn" onclick="openGradeSheet()"><span id="gradeDisplay">請選擇年級</span> ▼</div>
+    </div>
+    <div class="scroll-area">
+      <div class="stat-grid">
+        <div class="stat-item"><div class="stat-number" id="totalMistakes">0</div><div class="stat-label">錯題總數</div></div>
+        <div class="stat-item"><div class="stat-number" id="accuracyRate">—</div><div class="stat-label">正確率</div></div>
+        <div class="stat-item"><div class="stat-number" id="streakDays">0</div><div class="stat-label">連續天數</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">快速練習</div>
+        <div class="func-grid">
+          <div class="func-btn" onclick="startQuiz()"><span class="func-emoji">📝</span><span class="func-label">隨機出題</span><span class="func-hint">年級適配</span></div>
+          <div class="func-btn" onclick="switchToPage('wrongbookPage')"><span class="func-emoji">📖</span><span class="func-label">錯題本</span><span class="func-hint">複習強化</span></div>
+          <div class="func-btn" onclick="switchToPage('subjectsPage')"><span class="func-emoji">📚</span><span class="func-label">依科目</span><span class="func-hint">分類檢視</span></div>
+          <div class="func-btn" onclick="openExternalLibrary()"><span class="func-emoji">🌐</span><span class="func-label">線上題庫</span><span class="func-hint">tcool/高中/大學</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">📊 錯題科目分佈</div>
+        <div id="homeSubjectGrid" class="subject-grid"></div>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <div class="nav-item active" onclick="navTo(this, 'homePage')"><span class="nav-icon">🏠</span><span class="nav-text">首頁</span></div>
+      <div class="nav-item" onclick="navTo(this, 'wrongbookPage')"><span class="nav-icon">📖</span><span class="nav-text">錯題本</span></div>
+      <div class="nav-item" onclick="navTo(this, 'subjectsPage')"><span class="nav-icon">📚</span><span class="nav-text">科目</span></div>
+      <div class="nav-item" onclick="startQuiz()"><span class="nav-icon">✏️</span><span class="nav-text">練習</span></div>
+    </div>
+  </div>
+
+  <!-- 錯題本頁 -->
+  <div id="wrongbookPage" class="page">
+    <div class="header"><span class="back-btn" onclick="switchToPage('homePage')">←</span><h2>📘 我的錯題本</h2></div>
+    <div style="padding: 8px 12px; background: white; display: flex; gap: 8px;">
+      <select id="subjectFilter" style="flex:1; padding: 8px; border-radius: 40px; border:1px solid #ddd;">
+        <option value="all">全部科目</option>
+        <option value="math">數學</option><option value="eng">英語</option><option value="phy">物理</option>
+        <option value="chem">化學</option><option value="lang">語文</option><option value="other">其他</option>
+      </select>
+      <button class="btn-outline" style="width: auto; padding: 0 16px;" onclick="filterMistakes()">篩選</button>
+    </div>
+    <div id="mistakeListContainer" class="scroll-area" style="padding-top:0;"></div>
+    <div style="padding: 12px; background: white; border-top: 1px solid #eee; display: flex; gap: 8px;">
+      <button class="btn-primary" style="flex:1" onclick="openCameraPage()">📸 拍照新增</button>
+      <button class="btn-outline" style="flex:1" onclick="openManualPage()">✍️ 手動輸入</button>
+    </div>
+  </div>
+
+  <!-- 科目統計頁 -->
+  <div id="subjectsPage" class="page">
+    <div class="header"><span class="back-btn" onclick="switchToPage('homePage')">←</span><h2>📚 學科題庫</h2></div>
+    <div class="scroll-area">
+      <div class="card"><div class="card-title">📌 各科目錯題統計</div><div id="subjectStatsGrid" class="subject-grid"></div></div>
+      <div class="card"><div class="card-title">📅 本週錯題動態</div><div id="weekSummary">✨ 努力累積中 ✨</div></div>
+      <button class="btn-primary" onclick="openExternalLibrary()">🔗 前往外部題庫</button>
+    </div>
+  </div>
+
+  <!-- 拍照/手動頁 -->
+  <div id="cameraPage" class="page">
+    <div class="header"><span class="back-btn" onclick="switchToPage('wrongbookPage')">←</span><h2>新增錯題</h2></div>
+    <div class="scroll-area">
+      <div class="camera-preview"><video id="videoPreview" autoplay playsinline muted></video></div>
+      <div class="camera-actions">
+        <button class="cam-btn" onclick="startCamera()">📷 開啟相機</button>
+        <button class="cam-btn" onclick="takePhoto()">📸 拍照儲存</button>
+        <button class="cam-btn" onclick="pickFromAlbum()">🖼 相簿</button>
+      </div>
+      <div class="manual-box">
+        <div style="font-weight: 600; margin-bottom: 6px;">✏️ 手動輸入錯題</div>
+        <textarea id="manualQuestion" rows="2" placeholder="題目內容 ..."></textarea>
+        <input type="text" id="manualAnswer" placeholder="正確答案">
+        <select id="manualSubject"></select>
+        <button class="btn-primary" onclick="saveManualMistake()" style="margin-top: 10px;">儲存錯題</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 練習頁 -->
+  <div id="quizPage" class="page">
+    <div class="header"><span class="back-btn" onclick="switchToPage('homePage')">←</span><h2>✏️ 智能練習</h2></div>
+    <div class="scroll-area" id="quizContainer"></div>
+  </div>
+
+  <!-- 年級浮層 -->
+  <div id="gradeSheet" class="overlay" onclick="closeGradeSheet(event)">
+    <div class="bottom-sheet" onclick="event.stopPropagation()">
+      <div class="sheet-title">選擇年級</div>
+      <div id="gradeChipList" class="chip-list"></div>
+      <button class="btn-primary" onclick="confirmGrade()">確認</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ---------- 資料 ----------
+  let wrongItems = [];
+  let currentGrade = null;    // { label, levelKey }
+  let currentFilter = "all";
+  let mediaStream = null;
+  let activeQuiz = null;
+  let quizAnswered = false;
+
+  const subjects = [
+    {key:"math", name:"數學", emoji:"📐"},{key:"eng", name:"英語", emoji:"📗"},{key:"phy", name:"物理", emoji:"⚗️"},
+    {key:"chem", name:"化學", emoji:"🧪"},{key:"lang", name:"語文", emoji:"✒️"},{key:"other", name:"其他", emoji:"📦"}
+  ];
+
+  // 內建題庫 (按年級)
+  const questionBank = {
+    elementary: [
+      {subj:"math", q:"32 + 45 = ?", opts:["75","77","78","76"], ans:1, exp:"32+45=77"},
+      {subj:"math", q:"正方形有幾個角？", opts:["3","4","5","6"], ans:1, exp:"4個直角"},
+      {subj:"lang", q:"「春眠不覺曉」下一句？", opts:["處處聞啼鳥","夜來風雨聲","花落知多少","舉頭望明月"], ans:0, exp:"處處聞啼鳥"}
+    ],
+    junior: [
+      {subj:"math", q:"2x + 6 = 14，x = ?", opts:["3","4","5","6"], ans:1, exp:"x=4"},
+      {subj:"phy", q:"光在真空中速度約為？", opts:["3×10⁵ km/s","3×10⁸ m/s","3×10⁶ m/s","3×10⁴ m/s"], ans:1, exp:"約 3×10⁸ m/s"},
+      {subj:"eng", q:"選出正確句子", opts:["She don't like","She doesn't likes","She doesn't like","She not like"], ans:2, exp:"第三人稱單數用 doesn't + like"}
+    ],
+    high: [
+      {subj:"math", q:"sin²θ + cos²θ = ?", opts:["0","1","2","-1"], ans:1, exp:"三角恆等式 = 1"},
+      {subj:"phy", q:"牛頓第二定律 F = ?", opts:["ma","mv","m/a","m+g"], ans:0, exp:"F = m × a"}
+    ],
+    university: [
+      {subj:"math", q:"∫ x² dx = ?", opts:["x³/3 + C","2x + C","x³ + C","3x² + C"], ans:0, exp:"x³/3 + C"},
+      {subj:"chem", q:"苯的分子式？", opts:["C₆H₆","C₆H₁₂","C₆H₁₄","C₆H₅OH"], ans:0, exp:"C₆H₆ 芳香族"}
+    ]
+  };
+
+  // 初始化與儲存
+  function loadData() {
+    const saved = localStorage.getItem("mistake_app_data");
+    if(saved) wrongItems = JSON.parse(saved);
+    else {
+      wrongItems = [
+        {id:1001, subj:"math", question:"32 + 45 = ?", answer:"77", date:getToday(), wrongCount:1},
+        {id:1002, subj:"eng", question:"Which word means 'happy'?", answer:"Joyful", date:getToday(), wrongCount:2}
+      ];
+    }
+    renderAll();
+  }
+  function saveData() { localStorage.setItem("mistake_app_data", JSON.stringify(wrongItems)); renderAll(); }
+  function getToday() { return new Date().toISOString().slice(0,10); }
+
+  // 全域渲染
+  function renderAll() {
+    renderStats();
+    renderSubjectGrids();
+    renderMistakeList();
+  }
+  function renderStats() {
+    document.getElementById("totalMistakes").innerText = wrongItems.length;
+    let totalWrongCount = wrongItems.reduce((s,i)=>s+i.wrongCount,0);
+    let accuracy = wrongItems.length ? Math.round((wrongItems.length / totalWrongCount)*100) : 0;
+    document.getElementById("accuracyRate").innerText = accuracy ? accuracy+"%" : "—";
+    document.getElementById("streakDays").innerText = Math.min(wrongItems.length, 5);
+  }
+  function renderSubjectGrids() {
+    const countMap = {};
+    subjects.forEach(s => countMap[s.key] = wrongItems.filter(w=>w.subj===s.key).length);
+    const gridHtml = (item) => `<div class="subject-card" onclick="filterBySubject('${item.key}')"><div class="subject-emoji">${item.emoji}</div><div class="subject-name">${item.name}</div><div class="subject-count">${countMap[item.key]} 題</div></div>`;
+    const homeGrid = document.getElementById("homeSubjectGrid");
+    const statsGrid = document.getElementById("subjectStatsGrid");
+    if(homeGrid) homeGrid.innerHTML = subjects.map(gridHtml).join('');
+    if(statsGrid) statsGrid.innerHTML = subjects.map(gridHtml).join('');
+
+    const weekCount = wrongItems.filter(w => new Date(w.date) > new Date(Date.now()-7*86400000)).length;
+    const weekDiv = document.getElementById("weekSummary");
+    if(weekDiv) weekDiv.innerHTML = weekCount ? `✨ 本週新增 ${weekCount} 題錯題，加油 ✨` : "📭 本週沒有新錯題，快新增吧";
+  }
+  function filterBySubject(subj) { currentFilter = subj; switchToPage("wrongbookPage"); renderMistakeList(); }
+  function filterMistakes() {
+    let sel = document.getElementById("subjectFilter");
+    currentFilter = sel.value;
+    renderMistakeList();
+  }
+  function renderMistakeList() {
+    let filtered = currentFilter === "all" ? wrongItems : wrongItems.filter(w => w.subj === currentFilter);
+    const container = document.getElementById("mistakeListContainer");
+    if(!filtered.length) { container.innerHTML = `<div class="empty-placeholder">📭 暫無錯題，請新增</div>`; return; }
+    container.innerHTML = filtered.map(w => `
+      <div class="mistake-card">
+        <div class="mistake-header"><span class="subject-tag">${subjects.find(s=>s.key===w.subj)?.name || w.subj}</span><span class="delete-btn" onclick="deleteMistake(${w.id})">🗑️</span></div>
+        <div class="mistake-question">📌 ${w.question}</div>
+        <div class="mistake-answer">✅ 正確答案：${w.answer}</div>
+        <div class="mistake-meta">📅 ${w.date}  🔁 錯 ${w.wrongCount} 次</div>
+      </div>
+    `).join('');
+  }
+  function deleteMistake(id) { wrongItems = wrongItems.filter(w=>w.id !== id); saveData(); }
+
+  function addMistake(subj, question, answer) {
+    wrongItems.unshift({ id: Date.now(), subj, question, answer, date: getToday(), wrongCount: 1 });
+    saveData();
+    switchToPage("wrongbookPage");
+  }
+
+  // ----- 手動新增 -----
+  function openManualPage() { switchToPage("cameraPage"); }
+  function saveManualMistake() {
+    let q = document.getElementById("manualQuestion").value.trim();
+    let a = document.getElementById("manualAnswer").value.trim();
+    let subj = document.getElementById("manualSubject").value;
+    if(!q || !a) { alert("請填寫題目與答案"); return; }
+    addMistake(subj, q, a);
+    document.getElementById("manualQuestion").value = "";
+    document.getElementById("manualAnswer").value = "";
+  }
+
+  // ----- 相機功能 (真實)-----
+  function startCamera() {
+    if(mediaStream) stopTracks();
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+      .then(stream => { mediaStream = stream; document.getElementById("videoPreview").srcObject = stream; })
+      .catch(()=> alert("無法開啟相機，請允許權限或使用手動輸入"));
+  }
+  function stopTracks() { if(mediaStream) mediaStream.getTracks().forEach(t=>t.stop()); mediaStream = null; }
+  function takePhoto() {
+    let video = document.getElementById("videoPreview");
+    if(!video.srcObject) { alert("請先點「開啟相機」"); return; }
+    let canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth || 320;
+    canvas.height = video.videoHeight || 240;
+    let ctx = canvas.getContext("2d");
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    let fakeQ = "拍照題目 " + new Date().toLocaleTimeString() + " (請手動編輯)";
+    addMistake("other", fakeQ, "請編輯正確答案");
+    alert("已新增錯題樣板，請至錯題本編輯詳細內容");
+    stopTracks();
+    switchToPage("wrongbookPage");
+  }
+  function pickFromAlbum() {
+    let input = document.createElement("input");
+    input.type = "file"; input.accept = "image/*";
+    input.onchange = e => {
+      if(e.target.files[0]) addMistake("other", "相簿匯入題目 (請編輯)", "請填答案");
+    };
+    input.click();
+  }
+  function openCameraPage() { switchToPage("cameraPage"); setTimeout(startCamera, 200); }
+
+  // ----- 年級選擇 (修復無反應)-----
+  function openGradeSheet() {
+    const gradeList = [
+      "國小一年級","國小二年級","國小三年級","國小四年級","國小五年級","國小六年級",
+      "國中一年級","國中二年級","國中三年級",
+      "高中一年級","高中二年級","高中三年級",
+      "大學一年級","大學二年級","大學三年級","大學四年級"
+    ];
+    const container = document.getElementById("gradeChipList");
+    container.innerHTML = gradeList.map(g => `<div class="chip" onclick="selectGradeTemp('${g}')">${g}</div>`).join('');
+    document.getElementById("gradeSheet").classList.add("active");
+  }
+  let tempSelectedGrade = null;
+  function selectGradeTemp(grade) {
+    tempSelectedGrade = grade;
+    document.querySelectorAll("#gradeChipList .chip").forEach(c=>c.classList.remove("selected"));
+    event.target.classList.add("selected");
+  }
+  function confirmGrade() {
+    if(tempSelectedGrade) {
+      let levelKey = "elementary";
+      if(tempSelectedGrade.includes("國中")) levelKey = "junior";
+      else if(tempSelectedGrade.includes("高中")) levelKey = "high";
+      else if(tempSelectedGrade.includes("大學")) levelKey = "university";
+      currentGrade = { label: tempSelectedGrade, levelKey };
+      localStorage.setItem("user_grade", JSON.stringify(currentGrade));
+      document.getElementById("gradeDisplay").innerHTML = currentGrade.label + " ▼";
+    }
+    closeGradeSheet();
+  }
+  function closeGradeSheet(e) { if(!e || e.target === document.getElementById("gradeSheet")) document.getElementById("gradeSheet").classList.remove("active"); }
+  function loadGrade() {
+    let saved = localStorage.getItem("user_grade");
+    if(saved) { currentGrade = JSON.parse(saved); document.getElementById("gradeDisplay").innerHTML = currentGrade.label + " ▼"; }
+  }
+
+  // ----- 快速練習 (會出題)-----
+  function startQuiz() {
+    if(!currentGrade) { alert("請先選擇年級"); openGradeSheet(); return; }
+    let bank = questionBank[currentGrade.levelKey] || questionBank.junior;
+    if(bank.length === 0) bank = questionBank.junior;
+    let randomIndex = Math.floor(Math.random() * bank.length);
+    activeQuiz = bank[randomIndex];
+    quizAnswered = false;
+    switchToPage("quizPage");
+    renderQuiz();
+  }
+  function renderQuiz() {
+    let q = activeQuiz;
+    let optionsHtml = q.opts.map((opt, idx) => `<div class="quiz-option" onclick="checkQuizAnswer(${idx})"><span style="font-weight:bold;width:28px;">${String.fromCharCode(65+idx)}</span> ${opt}</div>`).join('');
+    document.getElementById("quizContainer").innerHTML = `
+      <div class="quiz-card">
+        <div style="color:#4a90e2;">${subjects.find(s=>s.key===q.subj)?.name||'練習'} 題</div>
+        <div class="quiz-question">${q.q}</div>
+        <div id="quizOptions">${optionsHtml}</div>
+        <div id="quizExplanation" class="explanation">💡 ${q.exp}</div>
+        <button id="quizNextBtn" class="btn-primary" style="margin-top:16px; display:none;" onclick="finishQuiz()">完成練習</button>
+      </div>
+    `;
+  }
+  function checkQuizAnswer(selected) {
+    if(quizAnswered) return;
+    quizAnswered = true;
+    let isCorrect = (selected === activeQuiz.ans);
+    let optionsDivs = document.querySelectorAll(".quiz-option");
+    optionsDivs.forEach((opt, idx) => {
+      if(idx === activeQuiz.ans) opt.classList.add("correct");
+      if(idx === selected && idx !== activeQuiz.ans) opt.classList.add("wrong");
+      opt.style.pointerEvents = "none";
+    });
+    document.getElementById("quizExplanation").style.display = "block";
+    document.getElementById("quizNextBtn").style.display = "block";
+    if(!isCorrect) {
+      addMistake(activeQuiz.subj, activeQuiz.q, activeQuiz.opts[activeQuiz.ans]);
+    } else {
+      alert("✅ 答對了！很棒");
+    }
+  }
+  function finishQuiz() { switchToPage("homePage"); }
+
+  // 外部題庫
+  function openExternalLibrary() {
+    if(!currentGrade) { alert("請先設定年級"); openGradeSheet(); return; }
+    let level = currentGrade.levelKey;
+    if(level === "elementary" || level === "junior") window.open("https://www.tcool.cc/", "_blank");
+    else if(level === "high") window.open("https://www.twstudy.com/dm/learn/high_test.html", "_blank");
+    else window.open("https://www.lib.ncnu.edu.tw/index.php/tw/2012-01-20-04-10-49/2012-03-01-01-32-29/195-2012-04-19-02-23-34.html", "_blank");
+  }
+
+  // 頁面切換與導航
+  function switchToPage(pageId) {
+    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+    document.getElementById(pageId).classList.add("active");
+    if(pageId === "wrongbookPage") renderMistakeList();
+    if(pageId === "cameraPage") { stopTracks(); setTimeout(startCamera, 150); }
+  }
+  function navTo(el, pageId) {
+    document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+    el.classList.add("active");
+    switchToPage(pageId);
+  }
+
+  // 時間正確顯示 (24h制避免下午7:2)
+  function updateClock() {
+    let d = new Date();
+    let h = d.getHours();
+    let m = d.getMinutes();
+    let timeStr = `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}`;
+    document.getElementById("liveClock").innerText = timeStr;
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  // 初始化下拉選單
+  function initManualSelect() {
+    let sel = document.getElementById("manualSubject");
+    if(sel) sel.innerHTML = subjects.map(s => `<option value="${s.key}">${s.name}</option>`).join('');
+  }
+
+  loadData();
+  loadGrade();
+  initManualSelect();
+</script>
+</body>
+</html>
